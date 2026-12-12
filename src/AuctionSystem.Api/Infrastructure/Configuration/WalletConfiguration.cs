@@ -13,6 +13,10 @@ public class WalletConfiguration : IEntityTypeConfiguration<Wallet>
                 "ck_wallets_non_negative",
                 "available >= 0 AND reserved >= 0"));
 
+        builder.HasKey(wallet => wallet.UserId);
+        builder.Property(wallet => wallet.UserId)
+            .ValueGeneratedOnAdd();
+        
         builder.Property(wallet => wallet.Available)
             .HasPrecision(12, 2);
         builder.Property(wallet => wallet.Reserved)
