@@ -17,4 +17,11 @@ public class Wallet
     private readonly List<WalletReservation> _reservations = [];
     public IReadOnlyCollection<WalletReservation> Reservations => _reservations;
 
+    public void Deposit(decimal amount)
+    {
+        if (amount < 0)
+            throw new ArgumentOutOfRangeException("Amount cannot be negative");
+        
+        Available += amount;
+    }
 }
