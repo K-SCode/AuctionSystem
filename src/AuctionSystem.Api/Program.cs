@@ -1,7 +1,10 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Features.Auctions;
 using AuctionSystem.Api.Features.Auth;
+using AuctionSystem.Api.Features.Bids;
+using AuctionSystem.Api.Features.Wallets;
 using AuctionSystem.Api.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -79,4 +82,17 @@ auth.MapPost("/register", Register.Handle)
 auth.MapPost("/login", Login.Handle)
     .AllowAnonymous();
 
+var auction = api.MapGroup("/auctions").WithTags("Auction");
+auction.MapGet("/", ListAuctions.Handle);
+auction.MapGet("/{AuctionId:guid}", GetAuction.Handle);
+auction.MapPost("/", CreateAuction.Handle)
+    .RequireAuthorization();
+auction.MapPost("/{AuctionId:guid}/bids", PlaceBid.Handle)
+    .RequireAuthorization();
+
+var wallet = api.MapGroup("/wallets").WithTags("Wallet");
+wallet.MapGet("/", GetWallet.Handle)
+    .RequireAuthorization();
+wallet.MapPost("/deposit", WalletDeposit.Handle)
+    .RequireAuthorization();
 app.Run();
