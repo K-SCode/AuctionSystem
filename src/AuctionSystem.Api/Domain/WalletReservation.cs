@@ -1,4 +1,6 @@
-﻿namespace AuctionSystem.Api.Domain;
+﻿using System.Reflection.Metadata.Ecma335;
+
+namespace AuctionSystem.Api.Domain;
 
 public class WalletReservation
 {
@@ -20,4 +22,21 @@ public class WalletReservation
     public ReservationStatus Status { get; private set; }
     public decimal Amount { get; private set; }
 
+    internal void Release()
+    {
+        EnsureIsActive();
+        Status = ReservationStatus.Released;
+    }
+
+    internal void Capture()
+    {
+        EnsureIsActive();
+        Status = ReservationStatus.Captured;
+    }
+
+    private void EnsureIsActive()
+    {
+        if(Status != ReservationStatus.Active)
+            throw new InvalidOperationException("Reservation is not active");
+    }
 }

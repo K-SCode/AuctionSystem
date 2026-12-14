@@ -19,9 +19,32 @@ public class Wallet
 
     public void Deposit(decimal amount)
     {
-        if (amount < 0)
+        if (amount <= 0)
             throw new ArgumentOutOfRangeException("Amount cannot be negative");
         
         Available += amount;
+    }
+
+    public void Reserve(Guid auctionId, decimal amount)
+    {
+        if (amount <= 0)
+            throw new ArgumentOutOfRangeException("Amount cannot be negative");
+        if(Available < amount)
+            throw new InvalidOperationException("You don't have enough money");
+        Available -= amount;
+        Reserved += amount;
+        _reservations.Add(new WalletReservation(UserId, auctionId, amount));
+    }
+
+    public void Release(Guid auctionId)
+    {
+        var reservation = _reservations.SingleOrDefault(x => 
+            x.AuctionId == auctionId
+            && x.Status == ReservationStatus.Active) 
+            ?? throw new InvalidOperationException("No active reservation for this bid");
+
+        reservation.Release();
+        Available += reservation.Amount;
+        Reserved -= reservation.Amount;
     }
 }

@@ -52,4 +52,25 @@ public class Auction
     public DateTimeOffset? ClosedAt {get; private set;}
     public uint Version {get; private set;}
 
+
+    public void AcceptBid(Guid bidderId, decimal amount)
+    {
+        CurrentPrice = amount;
+        HighestBidderId = bidderId;
+        BidCount++;
+    }
+
+    public void EnsureCanAcceptBid(Guid bidderId, decimal amount)
+    {
+        if (Status != AuctionStatus.Active || DateTimeOffset.UtcNow >= EndsAt)
+            throw new InvalidOperationException("Cannot accept bid");
+        if(HighestBidderId == bidderId)
+            throw new InvalidOperationException("Cannot accept bid (You are the highest bidder)");
+        if(SellerId == bidderId)
+            throw new InvalidOperationException("Cannot accept bid (it's your auction)");
+        
+        var minimum = CurrentPrice + MinIncrement;
+        if (amount < minimum)
+            throw new InvalidOperationException("Invalid amount");
+    }
 }
