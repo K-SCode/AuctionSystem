@@ -12,7 +12,7 @@ public class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage
         
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
-            .ValueGeneratedOnAdd();
+            .ValueGeneratedNever();
 
         builder.Property(x => x.Type)
             .HasMaxLength(256)
