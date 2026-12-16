@@ -4,7 +4,6 @@ using AuctionSystem.Api.Domain.Errors;
 using AuctionSystem.Api.Infrastructure;
 using AuctionSystem.Api.Infrastructure.Extensions;
 using FluentResults;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Bids;
@@ -64,10 +63,4 @@ public static class PlaceBid
     }
 }
 
-public record BidRequest(
-    [FromRoute] Guid AuctionId,
-    [FromBody] BidBody Body,
-    [FromHeader(Name = "Idempotency-key")] string IdempotencyKey
-    );
-public record BidBody(decimal Amount);
 
