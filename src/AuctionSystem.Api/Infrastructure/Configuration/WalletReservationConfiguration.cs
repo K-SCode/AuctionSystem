@@ -12,7 +12,7 @@ public class WalletReservationConfiguration : IEntityTypeConfiguration<WalletRes
         
         builder.HasKey(wr => wr.Id);
         builder.Property(wr => wr.Id)
-            .ValueGeneratedOnAdd();
+            .ValueGeneratedNever();
 
         builder.Property(wr => wr.Status)
             .HasConversion<string>()

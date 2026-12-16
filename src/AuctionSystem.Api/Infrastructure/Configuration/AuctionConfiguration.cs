@@ -12,6 +12,8 @@ public class AuctionConfiguration : IEntityTypeConfiguration<Auction>
             table.HasCheckConstraint("ck_auctions_price", "current_price >= start_price"));
         
         builder.HasKey(auction => auction.Id);
+        builder.Property(auction => auction.Id)
+            .ValueGeneratedOnAdd();
 
         builder.Property(auction => auction.SellerId)
             .IsRequired();

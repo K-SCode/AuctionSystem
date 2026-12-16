@@ -15,7 +15,7 @@ public class WalletConfiguration : IEntityTypeConfiguration<Wallet>
 
         builder.HasKey(wallet => wallet.UserId);
         builder.Property(wallet => wallet.UserId)
-            .ValueGeneratedOnAdd();
+            .ValueGeneratedNever();
         
         builder.Property(wallet => wallet.Available)
             .HasPrecision(12, 2);

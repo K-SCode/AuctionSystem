@@ -1,12 +1,15 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Features;
 using AuctionSystem.Api.Features.Auth;
 using AuctionSystem.Api.Infrastructure;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -50,7 +53,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddProblemDetails();
+
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -62,8 +72,10 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-}
 
+    app.MapScalarApiReference();
+
+}
 app.UseHttpsRedirection();
 
 app.UseRateLimiter();
@@ -71,12 +83,15 @@ app.UseRateLimiter();
 var api = app.MapGroup("/api")
     .RequireRateLimiting("IpRateLimiter");
 
-var auth = api.MapGroup("/auth").WithTags("Auth");
-auth.MapPost("/register", Register.Handle)
-    .AllowAnonymous()
-    .Produces<RegisterResponse>(StatusCodes.Status201Created);
+api.MapGroup("/auth")
+    .MapAuthEndpoints();
 
-auth.MapPost("/login", Login.Handle)
-    .AllowAnonymous();
+api.MapGroup("/auctions")
+    .MapAuctionEndpoints();
+
+api.MapGroup("/wallets")
+    .MapWalletEndpoints();
 
 app.Run();
+
+

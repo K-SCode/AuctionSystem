@@ -1,4 +1,6 @@
-﻿namespace AuctionSystem.Api.Domain;
+﻿using AuctionSystem.Api.Domain.Errors;
+
+namespace AuctionSystem.Api.Domain;
 
 public class WalletReservation
 {
@@ -9,7 +11,7 @@ public class WalletReservation
         AuctionId = auctionId;
         Status = ReservationStatus.Active;
         if (amount <= 0)
-            throw new ArgumentException("amount must be greater than zero");
+            throw new DomainException("WalletReservation amount must be greater than zero");
         Amount = amount;
     }
     
@@ -20,4 +22,21 @@ public class WalletReservation
     public ReservationStatus Status { get; private set; }
     public decimal Amount { get; private set; }
 
+    internal void Release()
+    {
+        EnsureIsActive();
+        Status = ReservationStatus.Released;
+    }
+
+    internal void Capture()
+    {
+        EnsureIsActive();
+        Status = ReservationStatus.Captured;
+    }
+
+    private void EnsureIsActive()
+    {
+        if(Status != ReservationStatus.Active)
+            throw new DomainException("Reservation is not active");
+    }
 }
