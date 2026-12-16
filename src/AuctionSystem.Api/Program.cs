@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Features.Auctions;
 using AuctionSystem.Api.Features.Auth;
+using AuctionSystem.Api.Features.Auth.Register;
 using AuctionSystem.Api.Features.Bids;
 using AuctionSystem.Api.Features.Wallets;
 using AuctionSystem.Api.Infrastructure;
@@ -53,7 +54,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -65,8 +71,8 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
+    
 }
-
 app.UseHttpsRedirection();
 
 app.UseRateLimiter();
@@ -77,22 +83,34 @@ var api = app.MapGroup("/api")
 var auth = api.MapGroup("/auth").WithTags("Auth");
 auth.MapPost("/register", Register.Handle)
     .AllowAnonymous()
-    .Produces<RegisterResponse>(StatusCodes.Status201Created);
+    .Produces<RegisterResponse>(StatusCodes.Status201Created)
+    .ProducesProblem(StatusCodes.Status409Conflict);
 
 auth.MapPost("/login", Login.Handle)
-    .AllowAnonymous();
+    .AllowAnonymous()
+    .Produces<LoginResponse>()
+    .ProducesProblem(StatusCodes.Status401Unauthorized);
 
 var auction = api.MapGroup("/auctions").WithTags("Auction");
 auction.MapGet("/", ListAuctions.Handle);
-auction.MapGet("/{AuctionId:guid}", GetAuction.Handle);
+auction.MapGet("/{AuctionId:guid}", GetAuction.Handle)
+    .Produces<GetAuctionResponse>()
+    .ProducesProblem(StatusCodes.Status404NotFound);
 auction.MapPost("/", CreateAuction.Handle)
-    .RequireAuthorization();
+    .RequireAuthorization()
+    .Produces<Guid>(StatusCodes.Status201Created);
 auction.MapPost("/{AuctionId:guid}/bids", PlaceBid.Handle)
-    .RequireAuthorization();
+    .RequireAuthorization()
+    .Produces(StatusCodes.Status201Created)
+    .ProducesProblem(StatusCodes.Status404NotFound)
+    .ProducesProblem(StatusCodes.Status409Conflict)
+    .ProducesProblem(StatusCodes.Status410Gone)
+    .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
 var wallet = api.MapGroup("/wallets").WithTags("Wallet");
 wallet.MapGet("/", GetWallet.Handle)
-    .RequireAuthorization();
+    .RequireAuthorization()
+    .Produces<WalletResponse>();
 wallet.MapPost("/deposit", WalletDeposit.Handle)
     .RequireAuthorization();
 app.Run();
