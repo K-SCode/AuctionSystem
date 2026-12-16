@@ -60,7 +60,7 @@ public static class PlaceBid
 
         await context.SaveChangesAsync(ct);
 
-        return TypedResults.Ok();
+        return TypedResults.Created($"auctions/{auction.Id}", auction);
     }
 }
 
