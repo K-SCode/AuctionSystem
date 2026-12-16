@@ -18,8 +18,8 @@ internal static class Cursor
             var raw = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(cursor));
             var parts = raw.Split('_');
             if (parts.Length != 2
-                || long.TryParse(parts[0], out var ticks)
-                || Guid.TryParse(parts[1], out var id)
+                || !long.TryParse(parts[0], out var ticks)
+                || !Guid.TryParse(parts[1], out var id)
                 || ticks < DateTime.MinValue.Ticks
                 || ticks > DateTime.MaxValue.Ticks)
             {

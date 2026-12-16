@@ -74,7 +74,7 @@ public class Auction
         
         var minimum = CurrentPrice + MinIncrement;
         if (amount < minimum)
-            Result.Fail(new BidToLowError(minimum));
+            return Result.Fail(new BidToLowError(minimum));
         
         return Result.Ok();
     }
