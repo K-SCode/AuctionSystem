@@ -1,4 +1,7 @@
-﻿namespace AuctionSystem.Api.Domain;
+﻿using AuctionSystem.Api.Domain.Errors;
+using FluentResults;
+
+namespace AuctionSystem.Api.Domain;
 
 public class Auction
 {
@@ -19,18 +22,18 @@ public class Auction
         Title = title;
         Description = description;
         if(startPrice < 0)
-            throw new ArgumentException("Start price cannot be negative");
+            throw new DomainException("Start auction price must be equal or greater than 0");
         StartPrice = startPrice;
         CurrentPrice = startPrice;
         
         if (minIncrement <= 0)
-            throw new ArgumentException("Min increment must be greater than zero");
+            throw new DomainException("Min increment must be greater than zero");
         MinIncrement = minIncrement;
 
         Status = AuctionStatus.Active;
         
         if(endsAt <= startsAt)
-            throw new ArgumentException("Ends at must be greater than starts at");
+            throw new DomainException("End date must be greater than start date");
         StartsAt = startsAt;
         EndsAt = endsAt;
     }
@@ -60,17 +63,19 @@ public class Auction
         BidCount++;
     }
 
-    public void EnsureCanAcceptBid(Guid bidderId, decimal amount)
+    public Result EnsureCanAcceptBid(Guid bidderId, decimal amount)
     {
         if (Status != AuctionStatus.Active || DateTimeOffset.UtcNow >= EndsAt)
-            throw new InvalidOperationException("Cannot accept bid");
-        if(HighestBidderId == bidderId)
-            throw new InvalidOperationException("Cannot accept bid (You are the highest bidder)");
-        if(SellerId == bidderId)
-            throw new InvalidOperationException("Cannot accept bid (it's your auction)");
+            return Result.Fail(new AuctionClosedError(Id));
+        if (HighestBidderId == bidderId)
+            return Result.Fail(new AlreadyHighestBidderError());
+        if (SellerId == bidderId)
+            return Result.Fail(new OwnAuctionError());
         
         var minimum = CurrentPrice + MinIncrement;
         if (amount < minimum)
-            throw new InvalidOperationException("Invalid amount");
+            Result.Fail(new BidToLowError(minimum));
+        
+        return Result.Ok();
     }
 }

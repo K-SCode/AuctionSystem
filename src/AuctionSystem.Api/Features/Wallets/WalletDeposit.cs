@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using AuctionSystem.Api.Domain.Errors;
 using AuctionSystem.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,18 +20,11 @@ public static class WalletDeposit
             w => w.UserId == userId, ct);
 
         if (wallet is null)
-            throw new InvalidOperationException("Wallet not found");
+            throw new DataInconsistencyException("User wallet not found");
         
         wallet.Deposit(request.Amount);
         
-        try
-        {
-            await dbContext.SaveChangesAsync(ct);
-        }
-        catch (Exception e)
-        {
-            throw new InvalidOperationException("An error occurred", e);
-        }
+        await dbContext.SaveChangesAsync(ct);
     }
 }
 

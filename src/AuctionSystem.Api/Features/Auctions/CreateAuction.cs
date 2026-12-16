@@ -24,14 +24,7 @@ public static class CreateAuction
         );
         
         dbContext.Auctions.Add(auction);
-        try
-        {
-            await dbContext.SaveChangesAsync(ct);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException("Unable to save auction", ex);
-        }
+        await dbContext.SaveChangesAsync(ct);
         
         return auction.Id;
     }

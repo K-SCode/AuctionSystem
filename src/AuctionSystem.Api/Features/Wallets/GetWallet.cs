@@ -1,12 +1,14 @@
 ﻿using System.Security.Claims;
+using AuctionSystem.Api.Domain.Errors;
 using AuctionSystem.Api.Infrastructure;
+using FluentResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Wallets;
 
 public static class GetWallet
 {
-    public static async Task<WalletResponse> Handle(
+    public static async Task<IResult> Handle(
         ClaimsPrincipal user,
         AppDbContext dbContext,
         CancellationToken ct)
@@ -25,9 +27,10 @@ public static class GetWallet
                     r.Status,
                     r.Amount))
             .ToListAsync(ct);
+
+        if (wallet is null)
+            throw new DataInconsistencyException("User wallet not found");
         
-        return wallet == null
-            ? throw new InvalidOperationException("Wallet not found")
-            : new WalletResponse(wallet.Available,wallet.Reserved,reservations);
+        return TypedResults.Ok(new WalletResponse(wallet.Available,wallet.Reserved,reservations));
     }
 }

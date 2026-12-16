@@ -1,6 +1,9 @@
 ﻿using System.Security.Claims;
 using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Domain.Errors;
 using AuctionSystem.Api.Infrastructure;
+using AuctionSystem.Api.Infrastructure.Extensions;
+using FluentResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +11,7 @@ namespace AuctionSystem.Api.Features.Bids;
 
 public static class PlaceBid
 {
-    public static async Task Handle(
+    public static async Task<IResult> Handle(
         [AsParameters] BidRequest request,
         AppDbContext context,
         ClaimsPrincipal user,
@@ -20,16 +23,20 @@ public static class PlaceBid
          var wallet = await context.Wallets.SingleOrDefaultAsync(
              w => w.UserId == userId,ct);
          if(wallet == null)
-             throw new InvalidOperationException("You don't have a wallet");
+             throw new DataInconsistencyException("User don't have a wallet");
          
         var auction =  await context.Auctions.SingleOrDefaultAsync(
             a => a.Id == request.AuctionId,ct);
         if(auction == null)
-            throw new InvalidOperationException("Auction not find");
+            return Result.Fail(new AuctionNotFoundError(request.AuctionId)).ToProblem();
         
-        auction.EnsureCanAcceptBid(userId, request.Body.Amount);
-        wallet.Reserve(auction.Id, request.Body.Amount);
-
+        var check = auction.EnsureCanAcceptBid(userId, request.Body.Amount);
+        if (check.IsFailed)
+            return check.ToProblem();
+        var reserve = wallet.Reserve(auction.Id, request.Body.Amount);
+        if(reserve.IsFailed)
+            return reserve.ToProblem();
+        
         if (auction.HighestBidderId is not null)
         {
             var previousWallet = await context.Wallets.Include(w =>
@@ -37,7 +44,7 @@ public static class PlaceBid
                         r => r.AuctionId == auction.Id 
                                 && r.Status == ReservationStatus.Active))
                 .SingleOrDefaultAsync(w => w.UserId == auction.HighestBidderId, ct)
-                ?? throw new InvalidOperationException("Previous leader has no wallet");
+                ?? throw new DataInconsistencyException("Previous bid leader has no wallet");
             
             previousWallet.Release(auction.Id);
         }
@@ -51,15 +58,9 @@ public static class PlaceBid
         
         auction.AcceptBid(userId, request.Body.Amount);
 
-        try
-        {
-            await context.SaveChangesAsync(ct);
-        }
-        catch (Exception e)
-        {
-            throw new InvalidOperationException("Application cannot save your bid, try again", e);
-        }
-        
+        await context.SaveChangesAsync(ct);
+
+        return TypedResults.Ok();
     }
 }
 
@@ -69,3 +70,4 @@ public record BidRequest(
     [FromHeader(Name = "Idempotency-key")] string IdempotencyKey
     );
 public record BidBody(decimal Amount);
+

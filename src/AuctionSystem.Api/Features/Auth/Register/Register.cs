@@ -1,5 +1,8 @@
 ﻿using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Domain.Errors;
 using AuctionSystem.Api.Infrastructure;
+using AuctionSystem.Api.Infrastructure.Extensions;
+using FluentResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,7 +10,7 @@ namespace AuctionSystem.Api.Features.Auth;
 
 public static class Register
 {
-    public static async Task<RegisterResponse> Handle(
+    public static async Task<IResult> Handle(
         RegisterRequest request,
         AppDbContext dbContext,
         IPasswordHasher<User> passwordHasher,
@@ -16,7 +19,7 @@ public static class Register
         var email = request.Email.ToLowerInvariant();
         if (await dbContext.Users.AnyAsync(u => u.Email == email,ct))
         {
-            throw new InvalidOperationException("Email is already registered");
+            return Result.Fail(new EmailTokenError()).ToProblem();
         }
         
         var passwordHash = passwordHasher.HashPassword(null!, request.Password);
@@ -26,15 +29,8 @@ public static class Register
         dbContext.Users.Add(user);
         dbContext.Wallets.Add(new Wallet(user.Id));
 
-        try
-        {
-            await dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex)
-        {
-            throw new DbUpdateException("An error occured while registering user", ex);
-        }
+        await dbContext.SaveChangesAsync(ct);
         
-        return new RegisterResponse(user.Id, user.Email);
+        return TypedResults.Ok(new RegisterResponse(user.Id, user.Email));
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.Reflection.Metadata.Ecma335;
+﻿using AuctionSystem.Api.Domain.Errors;
 
 namespace AuctionSystem.Api.Domain;
 
@@ -11,7 +11,7 @@ public class WalletReservation
         AuctionId = auctionId;
         Status = ReservationStatus.Active;
         if (amount <= 0)
-            throw new ArgumentException("amount must be greater than zero");
+            throw new DomainException("WalletReservation amount must be greater than zero");
         Amount = amount;
     }
     
@@ -37,6 +37,6 @@ public class WalletReservation
     private void EnsureIsActive()
     {
         if(Status != ReservationStatus.Active)
-            throw new InvalidOperationException("Reservation is not active");
+            throw new DomainException("Reservation is not active");
     }
 }

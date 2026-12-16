@@ -1,12 +1,15 @@
 ﻿using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Domain.Errors;
 using AuctionSystem.Api.Infrastructure;
+using AuctionSystem.Api.Infrastructure.Extensions;
+using FluentResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Auctions;
 
 public static class GetAuction
 {
-    public static async Task<GetAuctionResponse> Handle(
+    public static async Task<IResult> Handle(
         [AsParameters] GetAuctionRequest request,
         AppDbContext dbContext,
         CancellationToken ct
@@ -33,8 +36,11 @@ public static class GetAuction
                 .Select(b => new BidItem(b.Amount, b.PlacedAt))
                 .ToList()))
             .FirstOrDefaultAsync(ct);
-           
-        return auction ??  throw new ArgumentException($"Auction with id {request.AuctionId} not found");
+
+        if (auction == null)
+            return Result.Fail(new AuctionNotFoundError(request.AuctionId)).ToProblem();
+        
+        return TypedResults.Ok(auction);
     }
 }
 

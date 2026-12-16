@@ -1,4 +1,6 @@
-﻿namespace AuctionSystem.Api.Domain;
+﻿using AuctionSystem.Api.Domain.Errors;
+
+namespace AuctionSystem.Api.Domain;
 
 public class Bid
 {
@@ -9,12 +11,12 @@ public class Bid
         AuctionId = auctionId;
         
         if(amount <=0)
-            throw new ArgumentException("Amount must be greater than zero");
+            throw new DomainException("Bid amount cannot be equal or less than zero");
         Amount = amount;
 
         PlacedAt = placedAt;
         if(idempotencyKey == Guid.Empty)
-            throw new ArgumentException("IdempotencyKey must not be empty");
+            throw new DomainException("IdempotencyKey must not be empty");
         IdempotencyKey = idempotencyKey;
         
     }

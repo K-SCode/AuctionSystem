@@ -1,4 +1,7 @@
-﻿namespace AuctionSystem.Api.Domain;
+﻿using AuctionSystem.Api.Domain.Errors;
+using FluentResults;
+
+namespace AuctionSystem.Api.Domain;
 
 public class Wallet
 {
@@ -20,20 +23,22 @@ public class Wallet
     public void Deposit(decimal amount)
     {
         if (amount <= 0)
-            throw new ArgumentOutOfRangeException("Amount cannot be negative");
+            throw new DomainException("Wallet deposit amount must be greater than zero");
         
         Available += amount;
     }
 
-    public void Reserve(Guid auctionId, decimal amount)
+    public Result Reserve(Guid auctionId, decimal amount)
     {
         if (amount <= 0)
-            throw new ArgumentOutOfRangeException("Amount cannot be negative");
-        if(Available < amount)
-            throw new InvalidOperationException("You don't have enough money");
+            throw new DomainException("Wallet Reserve amount must be greater than zero");
+        if (Available < amount)
+            return Result.Fail(new InsufficientFoundsError());
+        
         Available -= amount;
         Reserved += amount;
         _reservations.Add(new WalletReservation(UserId, auctionId, amount));
+        return Result.Ok();
     }
 
     public void Release(Guid auctionId)
@@ -41,7 +46,7 @@ public class Wallet
         var reservation = _reservations.SingleOrDefault(x => 
             x.AuctionId == auctionId
             && x.Status == ReservationStatus.Active) 
-            ?? throw new InvalidOperationException("No active reservation for this bid");
+            ?? throw new DomainException("No active reservation for this bid");
 
         reservation.Release();
         Available += reservation.Amount;

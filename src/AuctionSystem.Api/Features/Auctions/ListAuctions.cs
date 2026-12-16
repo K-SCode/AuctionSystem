@@ -13,7 +13,6 @@ public static class ListAuctions
         var query = dbContext.Auctions.AsNoTracking().Where(
             a => a.Status == request.Status);
 
-
         if (request.Cursor is not null)
         {
             if(!Cursor.TryDecode(request.Cursor, out var cursor))
