@@ -81,7 +81,6 @@ if (app.Environment.IsDevelopment())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
 
-    app.MapOpenApi();
     app.MapScalarApiReference();
 
 }
