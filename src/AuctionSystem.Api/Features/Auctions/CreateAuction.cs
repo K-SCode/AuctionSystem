@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Features.Auctions.DTO;
 using AuctionSystem.Api.Infrastructure;
 
 namespace AuctionSystem.Api.Features.Auctions;
@@ -29,11 +30,3 @@ public static class CreateAuction
         return TypedResults.Created($"/auctions/{auction.Id}", auction);
     }
 }
-
-public record CreateAuctionRequest(
-    string Title,
-    string Description,
-    decimal StartPrice,
-    decimal MinIncrement,
-    DateTimeOffset StartsAt,
-    DateTimeOffset EndsAt);

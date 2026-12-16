@@ -1,6 +1,6 @@
 ﻿using AuctionSystem.Api.Domain;
 
-namespace AuctionSystem.Api.Features.Auctions;
+namespace AuctionSystem.Api.Features.Auctions.DTO;
 
 public record ListAuctionRequest(
     string? Cursor,

@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Features.Auctions;
+using AuctionSystem.Api.Features.Auctions.DTO;
 using AuctionSystem.Api.Features.Auth;
 using AuctionSystem.Api.Features.Auth.Register;
 using AuctionSystem.Api.Features.Bids;

@@ -1,5 +1,5 @@
-﻿using AuctionSystem.Api.Domain;
-using AuctionSystem.Api.Domain.Errors;
+﻿using AuctionSystem.Api.Domain.Errors;
+using AuctionSystem.Api.Features.Auctions.DTO;
 using AuctionSystem.Api.Infrastructure;
 using AuctionSystem.Api.Infrastructure.Extensions;
 using FluentResults;
@@ -45,17 +45,3 @@ public static class GetAuction
 }
 
 public record BidItem(decimal Amount, DateTimeOffset PlacedAt);
-public record GetAuctionResponse(
-    Guid Id,
-    string Title,
-    string Description,
-    decimal StartPrice,
-    decimal MinIncrement,
-    decimal CurrentPrice,
-    int BidCount,
-    AuctionStatus Status,
-    DateTimeOffset StartsAt,
-    DateTimeOffset EndsAt,
-    DateTimeOffset? ClosedAt,
-    IReadOnlyList<BidItem> Bids);
-public record GetAuctionRequest(Guid AuctionId);
