@@ -1,6 +1,6 @@
 ﻿using AuctionSystem.Api.Domain;
 
-namespace AuctionSystem.Api.Features.Auctions.DTO;
+namespace AuctionSystem.Api.Features.Auctions.List;
 
 public record PageResponse(IReadOnlyCollection<ListAuctionItem> Items, string? Cursor, bool HasMore);
 

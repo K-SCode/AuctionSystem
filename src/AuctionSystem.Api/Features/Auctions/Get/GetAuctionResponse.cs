@@ -1,6 +1,6 @@
 ﻿using AuctionSystem.Api.Domain;
 
-namespace AuctionSystem.Api.Features.Auctions.DTO;
+namespace AuctionSystem.Api.Features.Auctions.Get;
 
 public record GetAuctionResponse(
     Guid Id,

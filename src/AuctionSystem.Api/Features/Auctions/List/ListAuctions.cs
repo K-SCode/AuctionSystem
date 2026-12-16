@@ -2,7 +2,7 @@
 using AuctionSystem.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace AuctionSystem.Api.Features.Auctions;
+namespace AuctionSystem.Api.Features.Auctions.List;
 
 public static class ListAuctions
 {

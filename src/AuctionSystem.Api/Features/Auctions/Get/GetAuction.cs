@@ -5,7 +5,7 @@ using AuctionSystem.Api.Infrastructure.Extensions;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
 
-namespace AuctionSystem.Api.Features.Auctions;
+namespace AuctionSystem.Api.Features.Auctions.Get;
 
 public static class GetAuction
 {

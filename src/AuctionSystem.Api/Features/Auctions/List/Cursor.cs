@@ -1,7 +1,7 @@
 ﻿using System.Buffers.Text;
 using System.Text;
 
-namespace AuctionSystem.Api.Features.Auctions;
+namespace AuctionSystem.Api.Features.Auctions.List;
 internal static class Cursor
 {
     public record Value(DateTimeOffset StartsAt, Guid Id);
