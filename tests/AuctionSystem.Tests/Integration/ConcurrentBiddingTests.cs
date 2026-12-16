@@ -1,0 +1,37 @@
+﻿using AuctionSystem.Tests.Integration.Helpers;
+
+namespace AuctionSystem.Tests.Integration;
+[Collection("Api")]
+public class ConcurrentBiddingTests(
+    ApiFactory factory) : IAsyncLifetime
+{
+    private readonly DataSeeder _seeder = new (factory.Services);
+    private readonly TestDb _dbSnapshot = new (factory.Services);
+    private readonly TestApi _api = new (factory.CreateClient());
+    
+    public async ValueTask InitializeAsync() =>
+        await factory.ResetDatabaseAsync();
+
+    public ValueTask DisposeAsync() =>
+        ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task Parallel_bids_leave_consistent_satate()
+    {
+        var bidders = await _seeder.BiddersAsync(100, 10000m);
+        var auction = await _seeder.AuctionAsync(100m, 1m);
+
+        await Task.WhenAll(bidders.Select((bidder, i) =>
+            Task.Run(() => _api.PlaceBidAsync(auction.Id, bidder, 101m + i))));
+        
+        var snapshot = await _dbSnapshot.SnapshotAsync(auction.Id);
+        
+        Assert.Equal(200m, snapshot.CurrentPrice);
+        Assert.Equal(200m, snapshot.Reservations.Sum(r => r.Amount));
+        Assert.All(snapshot.Wallets, w => Assert.True(w.Avaiable >=0));
+        Assert.Equal(snapshot.Bids.Select(
+            x => x.Amount).Order(),
+            snapshot.Bids.OrderBy(x => x.PlacedAt)
+                .Select(x => x.Amount));
+    }
+}
