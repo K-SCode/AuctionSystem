@@ -1,17 +1,9 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using AuctionSystem.Api.Domain;
-using AuctionSystem.Api.Features.Auctions;
-using AuctionSystem.Api.Features.Auctions.Create;
-using AuctionSystem.Api.Features.Auctions.Get;
-using AuctionSystem.Api.Features.Auctions.List;
+using AuctionSystem.Api.Features;
 using AuctionSystem.Api.Features.Auth;
-using AuctionSystem.Api.Features.Auth.Login;
-using AuctionSystem.Api.Features.Auth.Register;
-using AuctionSystem.Api.Features.Bids;
-using AuctionSystem.Api.Features.Wallets;
 using AuctionSystem.Api.Infrastructure;
-using AuctionSystem.Api.Infrastructure.Filters;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -91,43 +83,15 @@ app.UseRateLimiter();
 var api = app.MapGroup("/api")
     .RequireRateLimiting("IpRateLimiter");
 
-var auth = api.MapGroup("/auth").WithTags("Auth");
-auth.MapPost("/register", Register.Handle)
-    .AllowAnonymous()
-    .Produces<RegisterResponse>(StatusCodes.Status201Created)
-    .ProducesProblem(StatusCodes.Status409Conflict)
-    .AddEndpointFilter<ValidationFilter<RegisterRequest>>();
+api.MapGroup("/auth")
+    .MapAuthEndpoints();
 
-auth.MapPost("/login", Login.Handle)
-    .AllowAnonymous()
-    .Produces<LoginResponse>()
-    .ProducesProblem(StatusCodes.Status401Unauthorized)
-    .AddEndpointFilter<ValidationFilter<LoginRequest>>();
+api.MapGroup("/auctions")
+    .MapAuctionEndpoints();
 
-var auction = api.MapGroup("/auctions").WithTags("Auction");
-auction.MapGet("/", ListAuctions.Handle);
-auction.MapGet("/{AuctionId:guid}", GetAuction.Handle)
-    .Produces<GetAuctionResponse>()
-    .ProducesProblem(StatusCodes.Status404NotFound)
-    .AddEndpointFilter<ValidationFilter<GetAuctionRequest>>();
-auction.MapPost("/", CreateAuction.Handle)
-    .RequireAuthorization()
-    .Produces<Guid>(StatusCodes.Status201Created)
-    .AddEndpointFilter<ValidationFilter<CreateAuctionRequest>>();
-auction.MapPost("/{AuctionId:guid}/bids", PlaceBid.Handle)
-    .RequireAuthorization()
-    .Produces(StatusCodes.Status201Created)
-    .ProducesProblem(StatusCodes.Status404NotFound)
-    .ProducesProblem(StatusCodes.Status409Conflict)
-    .ProducesProblem(StatusCodes.Status410Gone)
-    .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
-    .AddEndpointFilter<ValidationFilter<BidRequest>>();
+api.MapGroup("/wallets")
+    .MapWalletEndpoints();
 
-var wallet = api.MapGroup("/wallets").WithTags("Wallet");
-wallet.MapGet("/", GetWallet.Handle)
-    .RequireAuthorization()
-    .Produces<WalletResponse>();
-wallet.MapPost("/deposit", WalletDeposit.Handle)
-    .RequireAuthorization()
-    .AddEndpointFilter<ValidationFilter<WalletDepositRequest>>();
 app.Run();
+
+
