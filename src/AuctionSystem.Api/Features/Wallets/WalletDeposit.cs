@@ -27,6 +27,3 @@ public static class WalletDeposit
         await dbContext.SaveChangesAsync(ct);
     }
 }
-
-public record WalletDepositRequest(
-    decimal Amount);
