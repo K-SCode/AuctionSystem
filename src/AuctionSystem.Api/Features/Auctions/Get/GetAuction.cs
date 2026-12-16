@@ -1,5 +1,4 @@
 ﻿using AuctionSystem.Api.Domain.Errors;
-using AuctionSystem.Api.Features.Auctions.DTO;
 using AuctionSystem.Api.Infrastructure;
 using AuctionSystem.Api.Infrastructure.Extensions;
 using FluentResults;

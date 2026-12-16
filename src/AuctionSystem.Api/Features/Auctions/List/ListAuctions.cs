@@ -1,5 +1,4 @@
-﻿using AuctionSystem.Api.Features.Auctions.DTO;
-using AuctionSystem.Api.Infrastructure;
+﻿using AuctionSystem.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Auctions.List;

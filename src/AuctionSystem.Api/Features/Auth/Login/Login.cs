@@ -6,7 +6,7 @@ using FluentResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace AuctionSystem.Api.Features.Auth;
+namespace AuctionSystem.Api.Features.Auth.Login;
 
 public static class Login
 {

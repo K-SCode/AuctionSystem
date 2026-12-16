@@ -1,4 +1,4 @@
-﻿namespace AuctionSystem.Api.Features.Auth;
+﻿namespace AuctionSystem.Api.Features.Auth.Register;
 
 public record RegisterResponse(
     Guid Id,

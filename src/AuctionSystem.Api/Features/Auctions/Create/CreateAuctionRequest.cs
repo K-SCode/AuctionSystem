@@ -1,4 +1,4 @@
-﻿namespace AuctionSystem.Api.Features.Auctions.DTO;
+﻿namespace AuctionSystem.Api.Features.Auctions.Create;
 
 public record CreateAuctionRequest(
     string Title,

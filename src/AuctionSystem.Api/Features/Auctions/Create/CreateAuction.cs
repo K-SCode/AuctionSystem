@@ -1,9 +1,8 @@
 ﻿using System.Security.Claims;
 using AuctionSystem.Api.Domain;
-using AuctionSystem.Api.Features.Auctions.DTO;
 using AuctionSystem.Api.Infrastructure;
 
-namespace AuctionSystem.Api.Features.Auctions;
+namespace AuctionSystem.Api.Features.Auctions.Create;
 
 public static class CreateAuction
 {

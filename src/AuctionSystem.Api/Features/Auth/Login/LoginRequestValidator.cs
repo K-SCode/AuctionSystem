@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using AuctionSystem.Api.Features.Auth.Login;
+using FluentValidation;
 
 namespace AuctionSystem.Api.Features.Auth;
 

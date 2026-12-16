@@ -1,5 +1,4 @@
-﻿using AuctionSystem.Api.Features.Auctions.DTO;
-using FluentValidation;
+﻿using FluentValidation;
 
 namespace AuctionSystem.Api.Features.Auctions.Create;
 
