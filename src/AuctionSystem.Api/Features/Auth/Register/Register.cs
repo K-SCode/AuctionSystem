@@ -31,6 +31,8 @@ public static class Register
 
         await dbContext.SaveChangesAsync(ct);
         
-        return TypedResults.Ok(new RegisterResponse(user.Id, user.Email));
+        return TypedResults.Json(
+            new RegisterResponse(user.Id, user.Email),
+            statusCode: StatusCodes.Status201Created);
     }
 }

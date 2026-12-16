@@ -6,7 +6,7 @@ namespace AuctionSystem.Api.Features.Auctions;
 
 public static class CreateAuction
 {
-    public static async Task<Guid> Handle(
+    public static async Task<IResult> Handle(
         CreateAuctionRequest request,
         ClaimsPrincipal user,
         AppDbContext dbContext,
@@ -26,7 +26,7 @@ public static class CreateAuction
         dbContext.Auctions.Add(auction);
         await dbContext.SaveChangesAsync(ct);
         
-        return auction.Id;
+        return TypedResults.Created($"/auctions/{auction.Id}", auction);
     }
 }
 
