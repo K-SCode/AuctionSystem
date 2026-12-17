@@ -1,10 +1,5 @@
 ﻿using System.Security.Claims;
-using AuctionSystem.Api.Domain;
-using AuctionSystem.Api.Domain.Errors;
-using AuctionSystem.Api.Infrastructure;
 using AuctionSystem.Api.Infrastructure.Extensions;
-using FluentResults;
-using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Bids;
 
@@ -12,54 +7,26 @@ public static class PlaceBid
 {
     public static async Task<IResult> Handle(
         [AsParameters] BidRequest request,
-        AppDbContext context,
+        IBidService bidService,
         ClaimsPrincipal user,
         CancellationToken ct)
     {
-         var userId = 
-             Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
-         
-         var wallet = await context.Wallets.SingleOrDefaultAsync(
-             w => w.UserId == userId,ct);
-         if(wallet == null)
-             throw new DataInconsistencyException("User don't have a wallet");
-         
-        var auction =  await context.Auctions.SingleOrDefaultAsync(
-            a => a.Id == request.AuctionId,ct);
-        if(auction == null)
-            return Result.Fail(new AuctionNotFoundError(request.AuctionId)).ToProblem();
-        
-        var check = auction.EnsureCanAcceptBid(userId, request.Body.Amount);
-        if (check.IsFailed)
-            return check.ToProblem();
-        var reserve = wallet.Reserve(auction.Id, request.Body.Amount);
-        if(reserve.IsFailed)
-            return reserve.ToProblem();
-        
-        if (auction.HighestBidderId is not null)
-        {
-            var previousWallet = await context.Wallets.Include(w =>
-                    w.Reservations.Where(
-                        r => r.AuctionId == auction.Id 
-                                && r.Status == ReservationStatus.Active))
-                .SingleOrDefaultAsync(w => w.UserId == auction.HighestBidderId, ct)
-                ?? throw new DataInconsistencyException("Previous bid leader has no wallet");
-            
-            previousWallet.Release(auction.Id);
-        }
-        
-        context.Bids.Add(new Bid(
-            userId,
-            auction.Id,
-            request.Body.Amount,
-            DateTimeOffset.UtcNow,
-            Guid.Parse(request.IdempotencyKey)));
-        
-        auction.AcceptBid(userId, request.Body.Amount);
+         var userId = Guid.Parse(
+             user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        await context.SaveChangesAsync(ct);
+         var idempotencyKey = Guid.Parse(request.IdempotencyKey);
 
-        return TypedResults.Created($"auctions/{auction.Id}", auction);
+         var result = await bidService.PlaceAsync(
+             userId,
+             request.AuctionId,
+             request.Body.Amount,
+             idempotencyKey,
+             ct);
+
+        if (result.IsFailed)
+            return result.ToProblem();
+         
+        return TypedResults.Created($"auctions/{result.Value.Id}", result.Value);
     }
 }
 

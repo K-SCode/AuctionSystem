@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Features;
 using AuctionSystem.Api.Features.Auth;
+using AuctionSystem.Api.Features.Bids;
 using AuctionSystem.Api.Infrastructure;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -18,6 +19,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>();
 builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IBidService, UnsafeBidService>();
 
 builder.Services.AddRateLimiter(limiterOptions =>
 {
