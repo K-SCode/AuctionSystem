@@ -31,13 +31,14 @@ switch (strategy)
         break;
     case "Pessimistic":
         builder.Services.AddKeyedScoped<IBidService, PessimisticBidService>("retry-bid");
+        builder.Services.AddScoped<IBidService,RetryingBidService>();
         break;
-    case "optimistic":
+    case "Optimistic":
         builder.Services.AddKeyedScoped<IBidService, OptimisticBidService>("retry-bid");
         builder.Services.AddScoped<IBidService,RetryingBidService>();
         break;
     default:
-        throw new InvalidOperationException($"Unknown strategy: {strategy}");;
+        throw new InvalidOperationException($"Unknown strategy: {strategy}");
 }
 builder.Services.AddExceptionHandler<DatabaseExeptionHanlder>();
 
@@ -51,7 +52,7 @@ builder.Services.AddRateLimiter(limiterOptions =>
             factory: _ => new SlidingWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromMinutes(1),
-                PermitLimit = 100,
+                PermitLimit = 200,
                 SegmentsPerWindow = 6,
                 AutoReplenishment = true
             }));
