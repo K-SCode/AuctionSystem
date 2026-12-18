@@ -16,24 +16,24 @@ public class PessimisticBidService(AppDbContext context) : IBidService
         CancellationToken ct)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
-        await context.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = 5s",ct);
+        await context.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'",ct);
         
         var auction = (await context.Auctions.FromSql(
-                $"SELECT * FROM auctions WHERE id == {auctionId} FOR UPDATE")
+                $"SELECT *, xmin FROM auctions WHERE id = {auctionId} FOR UPDATE")
             .ToListAsync(ct))
             .SingleOrDefault();
         if(auction == null)
             return Result.Fail(new AuctionNotFoundError(auctionId));
 
         var ids = UserIds(userId, auction.HighestBidderId);
-        
-        var wallets = await context.Wallets
-            .FromSql($"SELECT * FROM wallets WHERE user_id = ANY({ids}) FOR UPDATE")
-            .ToListAsync(ct);
-        
         var check = auction.EnsureCanAcceptBid(userId, amount);
         if (check.IsFailed)
             return check;
+        
+        var wallets = await context.Wallets
+            .FromSql($"SELECT *, xmin FROM wallets WHERE user_id = ANY({ids}) Order BY user_id FOR UPDATE")
+            .ToListAsync(ct);
+        
         
         var userWallet = wallets.SingleOrDefault(
                  w => w.UserId == userId) 
