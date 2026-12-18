@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using AuctionSystem.Api.Features.Bids.Service;
 using AuctionSystem.Api.Infrastructure.Extensions;
 
 namespace AuctionSystem.Api.Features.Bids;

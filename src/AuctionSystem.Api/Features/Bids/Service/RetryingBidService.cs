@@ -2,7 +2,7 @@
 using FluentResults;
 using Polly.Registry;
 
-namespace AuctionSystem.Api.Features.Bids;
+namespace AuctionSystem.Api.Features.Bids.Service;
 
 public class RetryingBidService(
     IServiceScopeFactory scopes,

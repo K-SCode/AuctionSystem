@@ -1,7 +1,7 @@
 ﻿using AuctionSystem.Api.Domain;
 using FluentResults;
 
-namespace AuctionSystem.Api.Features.Bids;
+namespace AuctionSystem.Api.Features.Bids.Service;
 
 public interface IBidService
 {

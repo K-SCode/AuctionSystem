@@ -4,6 +4,8 @@ using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Features;
 using AuctionSystem.Api.Features.Auth;
 using AuctionSystem.Api.Features.Bids;
+using AuctionSystem.Api.Features.Bids.Service;
+using AuctionSystem.Api.Features.Bids.Service.Strategy;
 using AuctionSystem.Api.Infrastructure;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;

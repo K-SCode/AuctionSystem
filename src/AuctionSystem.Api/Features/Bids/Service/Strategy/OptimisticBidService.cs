@@ -4,7 +4,7 @@ using AuctionSystem.Api.Infrastructure;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
 
-namespace AuctionSystem.Api.Features.Bids;
+namespace AuctionSystem.Api.Features.Bids.Service.Strategy;
 
 public class OptimisticBidService(AppDbContext context) : IBidService
 {
