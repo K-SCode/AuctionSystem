@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using Polly;
+using Polly.Retry;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +23,9 @@ builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 // builder.Services.AddScoped<IBidService, UnsafeBidService>();
-builder.Services.AddScoped<IBidService, PessimisticBidService>();
+// builder.Services.AddScoped<IBidService, PessimisticBidService>();
+builder.Services.AddKeyedScoped<IBidService, OptimisticBidService>("retry-bid");
+builder.Services.AddScoped<IBidService,RetryingBidService>();
 builder.Services.AddExceptionHandler<DatabaseExeptionHanlder>();
 
 builder.Services.AddRateLimiter(limiterOptions =>
@@ -38,6 +42,18 @@ builder.Services.AddRateLimiter(limiterOptions =>
                 SegmentsPerWindow = 6,
                 AutoReplenishment = true
             }));
+});
+
+builder.Services.AddResiliencePipeline("bid-db", pipeline =>
+{
+    pipeline.AddRetry(new RetryStrategyOptions
+    {
+        MaxRetryAttempts = 3,
+        Delay = TimeSpan.FromMilliseconds(50),
+        BackoffType = DelayBackoffType.Exponential,
+        UseJitter = true,
+        ShouldHandle = new PredicateBuilder().Handle<DbUpdateConcurrencyException>()
+    });
 });
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
