@@ -50,4 +50,22 @@ public class ConcurrentBiddingTests(
         
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Same_idempotency_key_creates_one_bid()
+    {
+        var bidders = await _seeder.BiddersAsync(1, 1000m);
+        var auction = await _seeder.AuctionAsync(100m, 1m);
+        var key = Guid.NewGuid();
+
+        var first = await _api.PlaceBidAsync(auction.Id, bidders[0], 150m,key);
+        var second = await _api.PlaceBidAsync(auction.Id, bidders[0], 150m, key);
+        
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created,second.StatusCode);
+        
+        var snapshot = await _dbSnapshot.SnapshotAsync(auction.Id);
+        Assert.Equal(1, snapshot.BidCount);
+        Assert.Single(snapshot.Bids);
+    }
 }
