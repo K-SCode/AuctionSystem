@@ -1,4 +1,5 @@
-﻿using AuctionSystem.Tests.Integration.Helpers;
+﻿using System.Net;
+using AuctionSystem.Tests.Integration.Helpers;
 
 namespace AuctionSystem.Tests.Integration;
 [Collection("Api")]
@@ -33,5 +34,16 @@ public class ConcurrentBiddingTests(
             x => x.Amount).Order(),
             snapshot.Bids.OrderBy(x => x.PlacedAt)
                 .Select(x => x.Amount));
+    }
+    [Fact]
+    public async Task Duplicate_bid_amount_return_409code()
+    {
+        var bidders = await _seeder.BiddersAsync(2, 10000m);
+        var auction = await _seeder.AuctionAsync(100m, 1m);
+        await _seeder.BidRowAsync(auction.Id, bidders[0].Id,101m);
+        
+        var response = await _api.PlaceBidAsync(auction.Id, bidders[1], 101m);
+        
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 }

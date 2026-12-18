@@ -52,6 +52,15 @@ public class DataSeeder(IServiceProvider services)
         await db.SaveChangesAsync();
         return auction;
     }
+
+    public async Task BidRowAsync(Guid auctionId, Guid bidderId, decimal amount)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        
+        db.Bids.Add(new Bid(bidderId, auctionId, amount,DateTimeOffset.UtcNow,Guid.NewGuid()));
+        await db.SaveChangesAsync();
+    }
 }
 
 public record TestUser(Guid Id, string Token);
