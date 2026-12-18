@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using Scalar.AspNetCore;
 using Polly;
 using Polly.Retry;
@@ -22,10 +23,22 @@ builder.Services.AddDbContext<AppDbContext>();
 builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
-// builder.Services.AddScoped<IBidService, UnsafeBidService>();
-// builder.Services.AddScoped<IBidService, PessimisticBidService>();
-builder.Services.AddKeyedScoped<IBidService, OptimisticBidService>("retry-bid");
-builder.Services.AddScoped<IBidService,RetryingBidService>();
+var strategy = builder.Configuration.GetValue<string>("Bidding:Strategy");
+switch (strategy)
+{
+    case "Unsafe":
+        builder.Services.AddScoped<IBidService, UnsafeBidService>();
+        break;
+    case "Pessimistic":
+        builder.Services.AddKeyedScoped<IBidService, PessimisticBidService>("retry-bid");
+        break;
+    case "optimistic":
+        builder.Services.AddKeyedScoped<IBidService, OptimisticBidService>("retry-bid");
+        builder.Services.AddScoped<IBidService,RetryingBidService>();
+        break;
+    default:
+        throw new InvalidOperationException($"Unknown strategy: {strategy}");;
+}
 builder.Services.AddExceptionHandler<DatabaseExeptionHanlder>();
 
 builder.Services.AddRateLimiter(limiterOptions =>
@@ -52,7 +65,14 @@ builder.Services.AddResiliencePipeline("bid-db", pipeline =>
         Delay = TimeSpan.FromMilliseconds(50),
         BackoffType = DelayBackoffType.Exponential,
         UseJitter = true,
-        ShouldHandle = new PredicateBuilder().Handle<DbUpdateConcurrencyException>()
+        ShouldHandle = new PredicateBuilder().Handle<Exception>(exception =>
+        {
+            if (exception is DbUpdateConcurrencyException)
+                return true;
+            var postgres = exception as PostgresException ?? exception.InnerException as PostgresException;
+            return postgres?.SqlState is PostgresErrorCodes.LockNotAvailable
+                or PostgresErrorCodes.DeadlockDetected;
+        })
     });
 });
 
