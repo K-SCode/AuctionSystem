@@ -48,7 +48,8 @@ public static class EndpointRegistration
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status410Gone)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
-            .AddEndpointFilter<ValidationFilter<BidRequest>>();
+            .AddEndpointFilter<ValidationFilter<BidRequest>>()
+            .AddEndpointFilter<IdempotencyKeyFilter>();
 
         return group;
     }
