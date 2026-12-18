@@ -20,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>();
 builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IBidService, UnsafeBidService>();
+builder.Services.AddScoped<IBidService, PessimisticBidService>();
 
 builder.Services.AddRateLimiter(limiterOptions =>
 {
