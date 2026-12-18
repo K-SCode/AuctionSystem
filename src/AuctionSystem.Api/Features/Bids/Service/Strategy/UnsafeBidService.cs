@@ -1,11 +1,10 @@
 ﻿using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Domain.Errors;
 using AuctionSystem.Api.Infrastructure;
-using AuctionSystem.Api.Infrastructure.Extensions;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
 
-namespace AuctionSystem.Api.Features.Bids;
+namespace AuctionSystem.Api.Features.Bids.Service.Strategy;
 
 public class UnsafeBidService(AppDbContext context) : IBidService
 {

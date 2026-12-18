@@ -16,9 +16,13 @@ public class ConcurrentBiddingTests(
     public ValueTask DisposeAsync() =>
         ValueTask.CompletedTask;
 
-    [Fact]
-    public async Task Parallel_bids_leave_consistent_satate()
+    [Theory]
+    [InlineData("Pessimistic")]
+    [InlineData("Optimistic")]
+    public async Task Parallel_bids_leave_consistent_satate(string strategy)
     {
+        await using var app = factory.WithWebHostBuilder(
+            b => b.UseSetting("Bidding:Strategy", strategy));
         var bidders = await _seeder.BiddersAsync(100, 10000m);
         var auction = await _seeder.AuctionAsync(100m, 1m);
 

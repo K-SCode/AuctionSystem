@@ -4,13 +4,18 @@ using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Features;
 using AuctionSystem.Api.Features.Auth;
 using AuctionSystem.Api.Features.Bids;
+using AuctionSystem.Api.Features.Bids.Service;
+using AuctionSystem.Api.Features.Bids.Service.Strategy;
 using AuctionSystem.Api.Infrastructure;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using Scalar.AspNetCore;
+using Polly;
+using Polly.Retry;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,8 +25,23 @@ builder.Services.AddDbContext<AppDbContext>();
 builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
-// builder.Services.AddScoped<IBidService, UnsafeBidService>();
-builder.Services.AddScoped<IBidService, PessimisticBidService>();
+var strategy = builder.Configuration.GetValue<string>("Bidding:Strategy");
+switch (strategy)
+{
+    case "Unsafe":
+        builder.Services.AddScoped<IBidService, UnsafeBidService>();
+        break;
+    case "Pessimistic":
+        builder.Services.AddKeyedScoped<IBidService, PessimisticBidService>("retry-bid");
+        builder.Services.AddScoped<IBidService,RetryingBidService>();
+        break;
+    case "Optimistic":
+        builder.Services.AddKeyedScoped<IBidService, OptimisticBidService>("retry-bid");
+        builder.Services.AddScoped<IBidService,RetryingBidService>();
+        break;
+    default:
+        throw new InvalidOperationException($"Unknown strategy: {strategy}");
+}
 builder.Services.AddExceptionHandler<DatabaseExeptionHanlder>();
 
 builder.Services.AddRateLimiter(limiterOptions =>
@@ -34,10 +54,29 @@ builder.Services.AddRateLimiter(limiterOptions =>
             factory: _ => new SlidingWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromMinutes(1),
-                PermitLimit = 100,
+                PermitLimit = 200,
                 SegmentsPerWindow = 6,
                 AutoReplenishment = true
             }));
+});
+
+builder.Services.AddResiliencePipeline("bid-db", pipeline =>
+{
+    pipeline.AddRetry(new RetryStrategyOptions
+    {
+        MaxRetryAttempts = 3,
+        Delay = TimeSpan.FromMilliseconds(50),
+        BackoffType = DelayBackoffType.Exponential,
+        UseJitter = true,
+        ShouldHandle = new PredicateBuilder().Handle<Exception>(exception =>
+        {
+            if (exception is DbUpdateConcurrencyException)
+                return true;
+            var postgres = exception as PostgresException ?? exception.InnerException as PostgresException;
+            return postgres?.SqlState is PostgresErrorCodes.LockNotAvailable
+                or PostgresErrorCodes.DeadlockDetected;
+        })
+    });
 });
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
