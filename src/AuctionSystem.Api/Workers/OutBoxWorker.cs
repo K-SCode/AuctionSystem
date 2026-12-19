@@ -2,11 +2,15 @@
 using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Features.Bids.Service.Strategy;
 using AuctionSystem.Api.Infrastructure;
+using AuctionSystem.Api.RealTime;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Workers;
 
-public class OutBoxWorker(IServiceScopeFactory scopeFactory) : BackgroundService
+public class OutBoxWorker(
+    IServiceScopeFactory scopeFactory,
+    IHubContext<AuctionHub, IAuctionClient> hub) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -58,15 +62,15 @@ public class OutBoxWorker(IServiceScopeFactory scopeFactory) : BackgroundService
         _  => throw new InvalidOperationException($"Unknown outbox type {message.Type}")
     };
 
-    private Task SendOutBidAsync(string messagePayload)
+    private async Task SendOutBidAsync(string messagePayload)
     {
         var bidEvent = JsonSerializer.Deserialize<OutBidEvent>(messagePayload);
-        throw new NotImplementedException();
+        await hub.Clients.Group($"user-{bidEvent!.OutBidUser}").OutBid(bidEvent);
     }
 
-    private Task SendBidAsync(string messagePayload)
+    private async Task SendBidAsync(string messagePayload)
     {
         var bidEvent = JsonSerializer.Deserialize<BidPlacedEvent>(messagePayload);
-        throw new NotImplementedException();
+        await hub.Clients.Group($"auction-{bidEvent!.AuctionId}").BidPlaced(bidEvent);
     }
 }
