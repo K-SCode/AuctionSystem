@@ -1,4 +1,5 @@
-﻿using AuctionSystem.Api.Features.Bids.Service.Strategy;
+﻿using AuctionSystem.Api.Features.Bids.Helper;
+using AuctionSystem.Api.Features.Bids.Service.Strategy;
 
 namespace AuctionSystem.Api.RealTime;
 

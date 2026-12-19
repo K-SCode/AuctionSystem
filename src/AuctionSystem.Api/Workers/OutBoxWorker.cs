@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Features.Bids.Helper;
 using AuctionSystem.Api.Features.Bids.Service.Strategy;
 using AuctionSystem.Api.Infrastructure;
 using AuctionSystem.Api.RealTime;

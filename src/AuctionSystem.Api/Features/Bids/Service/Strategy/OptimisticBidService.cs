@@ -1,6 +1,6 @@
 ﻿using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Domain.Errors;
-using AuctionSystem.Api.Features.Bids.Service.Strategy.Helper;
+using AuctionSystem.Api.Features.Bids.Helper;
 using AuctionSystem.Api.Infrastructure;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;

@@ -1,4 +1,4 @@
-﻿namespace AuctionSystem.Api.Features.Bids.Service.Strategy;
+﻿namespace AuctionSystem.Api.Features.Bids.Helper;
 
 public record OutBidEvent(
     Guid AuctionId,
