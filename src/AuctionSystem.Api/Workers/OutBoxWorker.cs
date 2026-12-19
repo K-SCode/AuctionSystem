@@ -1,0 +1,72 @@
+﻿using System.Text.Json;
+using AuctionSystem.Api.Domain;
+using AuctionSystem.Api.Features.Bids.Service.Strategy;
+using AuctionSystem.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace AuctionSystem.Api.Workers;
+
+public class OutBoxWorker(IServiceScopeFactory scopeFactory) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                await ProcessAsync(stoppingToken);
+            }
+            catch(Exception ex)
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task ProcessAsync(CancellationToken stoppingToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync(stoppingToken);
+                
+        var messages = await context.OutboxMessages.FromSql(
+                $"SELECT * FROM outbox_message WHERE process_at IS NULL ORDER BY id LIMIT 50 FOR UPDATE SKIP LOCKED")
+            .ToListAsync(stoppingToken);
+
+        foreach (var message in messages)
+        {
+            try
+            {
+                await SendAsync(message, stoppingToken);
+                message.Process();
+            }
+            catch (Exception ex)
+            {
+                message.IncreaseAttemps();
+            }
+        }
+        
+        await context.SaveChangesAsync(stoppingToken);
+        await transaction.CommitAsync(stoppingToken);
+    }
+
+    private Task SendAsync(OutboxMessage message, CancellationToken ct) => message.Type switch
+    {
+        "BidPlaced" => SendBidAsync(message.Payload),
+        "OutBid" => SendOutBidAsync(message.Payload),
+        _  => throw new InvalidOperationException($"Unknown outbox type {message.Type}")
+    };
+
+    private Task SendOutBidAsync(string messagePayload)
+    {
+        var bidEvent = JsonSerializer.Deserialize<OutBidEvent>(messagePayload);
+        throw new NotImplementedException();
+    }
+
+    private Task SendBidAsync(string messagePayload)
+    {
+        var bidEvent = JsonSerializer.Deserialize<BidPlacedEvent>(messagePayload);
+        throw new NotImplementedException();
+    }
+}
