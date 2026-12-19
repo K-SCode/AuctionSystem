@@ -8,6 +8,7 @@ using AuctionSystem.Api.Features.Bids.Service;
 using AuctionSystem.Api.Features.Bids.Service.Strategy;
 using AuctionSystem.Api.Infrastructure;
 using AuctionSystem.Api.RealTime;
+using AuctionSystem.Api.Workers;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -26,6 +27,7 @@ builder.Services.AddDbContext<AppDbContext>();
 builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuctionReader,AuctionReader>();
+builder.Services.AddHostedService<OutBoxWorker>();
 
 var strategy = builder.Configuration.GetValue<string>("Bidding:Strategy");
 switch (strategy)
@@ -154,7 +156,7 @@ api.MapGroup("/auctions")
 api.MapGroup("/wallets")
     .MapWalletEndpoints();
 
-api.MapHub<AuctionHub>("/hubs/auction")
+app.MapHub<AuctionHub>("/hubs/auction")
     .RequireAuthorization();
 
 app.Run();

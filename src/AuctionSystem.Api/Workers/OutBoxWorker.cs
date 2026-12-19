@@ -24,7 +24,6 @@ public class OutBoxWorker(
             }
             catch(Exception ex)
             {
-                return;
             }
         }
     }
@@ -36,7 +35,7 @@ public class OutBoxWorker(
         await using var transaction = await context.Database.BeginTransactionAsync(stoppingToken);
                 
         var messages = await context.OutboxMessages.FromSql(
-                $"SELECT * FROM outbox_message WHERE process_at IS NULL ORDER BY id LIMIT 50 FOR UPDATE SKIP LOCKED")
+                $"SELECT * FROM outbox_messages WHERE processed_at IS NULL ORDER BY id LIMIT 50 FOR UPDATE SKIP LOCKED")
             .ToListAsync(stoppingToken);
 
         foreach (var message in messages)
