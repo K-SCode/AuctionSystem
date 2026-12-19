@@ -1,5 +1,6 @@
 ﻿using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Domain.Errors;
+using AuctionSystem.Api.Features.Bids.Service.Strategy.Helper;
 using AuctionSystem.Api.Infrastructure;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +45,17 @@ public class OptimisticBidService(AppDbContext context) : IBidService
             DateTimeOffset.UtcNow,
             idempotencyKey));
         
+        var previousBidderId = auction.HighestBidderId;
+        
         auction.AcceptBid(userId, amount);
+        
+        BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction);
+
+        if (previousBidderId is not null)
+        {
+            BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId);
+        }
+        
         await context.SaveChangesAsync(ct);
 
         return Result.Ok(auction);

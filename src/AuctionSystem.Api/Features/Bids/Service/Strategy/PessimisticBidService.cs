@@ -1,5 +1,8 @@
-﻿using AuctionSystem.Api.Domain;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Domain.Errors;
+using AuctionSystem.Api.Features.Bids.Service.Strategy.Helper;
 using AuctionSystem.Api.Infrastructure;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +19,8 @@ public class PessimisticBidService(AppDbContext context) : IBidService
         CancellationToken ct)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
-        await context.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'",ct);
+        await context.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'",
+            ct);
         
         var auction = (await context.Auctions.FromSql(
                 $"SELECT *, xmin FROM auctions WHERE id = {auctionId} FOR UPDATE")
@@ -25,8 +29,10 @@ public class PessimisticBidService(AppDbContext context) : IBidService
         if(auction == null)
             return Result.Fail(new AuctionNotFoundError(auctionId));
 
-        var ids = UserIds(userId, auction.HighestBidderId);
-        var check = auction.EnsureCanAcceptBid(userId, amount);
+        var ids = UserIds(userId,
+            auction.HighestBidderId);
+        var check = auction.EnsureCanAcceptBid(userId,
+            amount);
         if (check.IsFailed)
             return check;
         
@@ -39,10 +45,10 @@ public class PessimisticBidService(AppDbContext context) : IBidService
                  w => w.UserId == userId) 
              ?? throw new DataInconsistencyException("User don't have a wallet");
         
-        var reserve = userWallet.Reserve(auction.Id, amount);
+        var reserve = userWallet.Reserve(auction.Id,
+            amount);
         if(reserve.IsFailed)
             return reserve;
-
         if (auction.HighestBidderId is not null)
         {
             var previousBidderWallet = wallets.SingleOrDefault(
@@ -56,21 +62,35 @@ public class PessimisticBidService(AppDbContext context) : IBidService
                 .LoadAsync(ct);
             
             previousBidderWallet.Release(auction.Id);
+            
         }
-        context.Bids.Add(new Bid(
+
+        var bid = new Bid(
             userId,
             auction.Id,
             amount,
             DateTimeOffset.UtcNow,
-            idempotencyKey));
+            idempotencyKey);
+        context.Bids.Add(bid);
         
-        auction.AcceptBid(userId, amount);
+        var previousBidderId = auction.HighestBidderId;
+        
+        auction.AcceptBid(userId,
+            amount);
+
+        BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction);
+
+        if (previousBidderId is not null)
+        {
+            BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId);
+        }
         
         await context.SaveChangesAsync(ct);
         await context.Database.CommitTransactionAsync(ct);
 
         return Result.Ok(auction);
     }
+
 
     private static Guid[] UserIds(Guid userId, Guid? highestBidderId)
     {
