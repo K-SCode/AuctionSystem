@@ -119,7 +119,11 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
-builder.Services.AddSignalR();
+var signalR = builder.Services.AddSignalR();
+
+var redis = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrEmpty(redis))
+    signalR.AddStackExchangeRedis(redis);
 
 var app = builder.Build();
 
