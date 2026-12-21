@@ -56,16 +56,18 @@ public class Auction
     public uint Version {get; private set;}
 
 
-    public void AcceptBid(Guid bidderId, decimal amount)
+    public void AcceptBid(Guid bidderId, decimal amount, DateTimeOffset now)
     {
+        if(EndsAt - now <= TimeSpan.FromMinutes(2))
+            EndsAt = EndsAt.AddMinutes(2);
         CurrentPrice = amount;
         HighestBidderId = bidderId;
         BidCount++;
     }
 
-    public Result EnsureCanAcceptBid(Guid bidderId, decimal amount)
+    public Result EnsureCanAcceptBid(Guid bidderId, decimal amount, DateTimeOffset now)
     {
-        if (Status != AuctionStatus.Active || DateTimeOffset.UtcNow >= EndsAt)
+        if (Status != AuctionStatus.Active || now >= EndsAt)
             return Result.Fail(new AuctionClosedError(Id));
         if (HighestBidderId == bidderId)
             return Result.Fail(new AlreadyHighestBidderError());
