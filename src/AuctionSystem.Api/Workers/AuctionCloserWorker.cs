@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AuctionSystem.Api.Workers;
 
 public class AuctionCloserWorker(
-    IServiceScopeFactory scopesFactory) : BackgroundService
+    IServiceScopeFactory scopesFactory,
+    TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -31,7 +32,7 @@ public class AuctionCloserWorker(
         await using var scope =scopesFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(stoppingToken);
-        var now = DateTimeOffset.UtcNow;
+        var now = timeProvider.GetUtcNow();
         
         var auctionsToStop = await context.Auctions.FromSql(
             $"""
@@ -47,7 +48,7 @@ public class AuctionCloserWorker(
             var winnerId = auction.Close(now);
             var closedMessage = new AuctionClosedEvent(auction.Id, auction.CurrentPrice, now);
             var jsonClosed = JsonSerializer.Serialize(closedMessage);
-            context.OutboxMessages.Add(new OutboxMessage("Closed",jsonClosed));
+            context.OutboxMessages.Add(new OutboxMessage("Closed",jsonClosed,now));
             
             if (winnerId is not null)
             {
@@ -65,7 +66,7 @@ public class AuctionCloserWorker(
                 
                 var winMessage = new WonAuctionEvent(auction.Id,winnerId.Value,auction.CurrentPrice);
                 var jsonWin = JsonSerializer.Serialize(winMessage);
-                context.OutboxMessages.Add(new OutboxMessage("Win",jsonWin));
+                context.OutboxMessages.Add(new OutboxMessage("Win",jsonWin,now));
             }
         }
         

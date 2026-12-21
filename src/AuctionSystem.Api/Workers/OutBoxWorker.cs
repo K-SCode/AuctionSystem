@@ -11,7 +11,8 @@ namespace AuctionSystem.Api.Workers;
 
 public class OutBoxWorker(
     IServiceScopeFactory scopeFactory,
-    IHubContext<AuctionHub, IAuctionClient> hub) : BackgroundService
+    IHubContext<AuctionHub, IAuctionClient> hub,
+    TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -30,6 +31,7 @@ public class OutBoxWorker(
 
     private async Task ProcessAsync(CancellationToken stoppingToken)
     {
+        var now = timeProvider.GetUtcNow();
         await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(stoppingToken);
@@ -43,7 +45,7 @@ public class OutBoxWorker(
             try
             {
                 await SendAsync(message, stoppingToken);
-                message.Process();
+                message.Process(now);
             }
             catch (Exception ex)
             {

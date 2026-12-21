@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Bids.Service.Strategy;
 
-public class PessimisticBidService(AppDbContext context) : IBidService
+public class PessimisticBidService(AppDbContext context, TimeProvider timeProvider) : IBidService
 {
     public async Task<Result<Auction>> PlaceAsync(
         Guid userId,
@@ -18,6 +18,7 @@ public class PessimisticBidService(AppDbContext context) : IBidService
         Guid idempotencyKey,
         CancellationToken ct)
     {
+        var now = timeProvider.GetUtcNow();
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
         await context.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'",
             ct);
@@ -31,8 +32,10 @@ public class PessimisticBidService(AppDbContext context) : IBidService
 
         var ids = UserIds(userId,
             auction.HighestBidderId);
-        var check = auction.EnsureCanAcceptBid(userId,
-            amount);
+        var check = auction.EnsureCanAcceptBid(
+            userId,
+            amount,
+            now);
         if (check.IsFailed)
             return check;
         
@@ -75,14 +78,16 @@ public class PessimisticBidService(AppDbContext context) : IBidService
         
         var previousBidderId = auction.HighestBidderId;
         
-        auction.AcceptBid(userId,
-            amount);
+        auction.AcceptBid(
+            userId,
+            amount,
+            now);
 
-        BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction);
+        BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction,now);
 
         if (previousBidderId is not null)
         {
-            BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId);
+            BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId,now);
         }
         
         await context.SaveChangesAsync(ct);

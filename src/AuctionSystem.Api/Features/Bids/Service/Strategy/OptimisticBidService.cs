@@ -7,15 +7,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Bids.Service.Strategy;
 
-public class OptimisticBidService(AppDbContext context) : IBidService
+public class OptimisticBidService(AppDbContext context, TimeProvider timeProvider) : IBidService
 {
     public async Task<Result<Auction>> PlaceAsync(Guid userId, Guid auctionId, decimal amount, Guid idempotencyKey, CancellationToken ct)
     {
+        var now = timeProvider.GetUtcNow();
         var auction = await context.Auctions.SingleOrDefaultAsync(a => a.Id == auctionId,ct);
         if(auction == null)
             return Result.Fail(new AuctionNotFoundError(auctionId));
 
-        var check = auction.EnsureCanAcceptBid(userId, amount);
+        var check = auction.EnsureCanAcceptBid(userId, amount, now);
         if (check.IsFailed)
             return check;
         
@@ -47,13 +48,13 @@ public class OptimisticBidService(AppDbContext context) : IBidService
         
         var previousBidderId = auction.HighestBidderId;
         
-        auction.AcceptBid(userId, amount);
+        auction.AcceptBid(userId, amount,now);
         
-        BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction);
+        BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction,now);
 
         if (previousBidderId is not null)
         {
-            BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId);
+            BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId,now);
         }
         
         await context.SaveChangesAsync(ct);

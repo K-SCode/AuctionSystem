@@ -16,8 +16,9 @@ public class AuctionUnitTest
             5m,
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow.AddDays(1));
-
-        var result = auction.EnsureCanAcceptBid(Guid.NewGuid(),130m);
+        var now = DateTimeOffset.UtcNow;
+        
+        var result = auction.EnsureCanAcceptBid(Guid.NewGuid(),130m,now);
         
         Assert.True(result.IsSuccess);
     }
@@ -33,8 +34,10 @@ public class AuctionUnitTest
             5m,
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow.AddDays(1));
-
-        var result = auction.EnsureCanAcceptBid(Guid.NewGuid(),30m);
+        var now = DateTimeOffset.UtcNow;
+        
+        var result = auction.EnsureCanAcceptBid(Guid.NewGuid(),30m,now);
+        
         Assert.True(result.IsFailed);
         Assert.True(result.HasError<BidToLowError>());
         
@@ -51,8 +54,10 @@ public class AuctionUnitTest
             5m,
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow.AddDays(1));
-
-        var result = auction.EnsureCanAcceptBid(sellerId,30m);
+        var now = DateTimeOffset.UtcNow;
+        
+        var result = auction.EnsureCanAcceptBid(sellerId,30m,now);
+        
         Assert.True(result.IsFailed);
         Assert.True(result.HasError<OwnAuctionError>());
     }
@@ -68,9 +73,12 @@ public class AuctionUnitTest
             5m,
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow.AddDays(1));
-        auction.AcceptBid(bidderId,1000m);
+        var now = DateTimeOffset.UtcNow;
+        
+        auction.AcceptBid(bidderId,1000m,now);
 
-        var result = auction.EnsureCanAcceptBid(bidderId,30m);
+        var result = auction.EnsureCanAcceptBid(bidderId,30m,now);
+        
         Assert.True(result.IsFailed);
         Assert.True(result.HasError<AlreadyHighestBidderError>());
     }
@@ -86,8 +94,10 @@ public class AuctionUnitTest
             5m,
             DateTimeOffset.UtcNow.AddDays(-2),
             DateTimeOffset.UtcNow.AddDays(-1));
+        var now = DateTimeOffset.UtcNow;
 
-        var result = auction.EnsureCanAcceptBid(Guid.NewGuid(),30m);
+        var result = auction.EnsureCanAcceptBid(Guid.NewGuid(),30m,now);
+        
         Assert.True(result.IsFailed);
         Assert.True(result.HasError<AuctionClosedError>());
     }
