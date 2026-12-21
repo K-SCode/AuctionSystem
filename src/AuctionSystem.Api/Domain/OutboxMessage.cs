@@ -4,12 +4,12 @@ namespace AuctionSystem.Api.Domain;
 
 public class OutboxMessage
 {
-    public OutboxMessage(string type, string payload, DateTimeOffset now)
+    public OutboxMessage(string type, string payload, DateTimeOffset createdAt)
     {
         Id = Guid.CreateVersion7();
         Type = type;
         Payload = payload;
-        CreatedAt = now;
+        CreatedAt = createdAt;
     }
     public Guid Id { get; private set; }
     public string Type { get; private set; }

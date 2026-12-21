@@ -22,5 +22,6 @@ public class AuctionHub(IAuctionReader auctionReader) : Hub<IAuctionClient>
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"auction-{auctionId}");
     }
+    
 }
 
