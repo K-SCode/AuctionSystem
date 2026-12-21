@@ -47,7 +47,7 @@ public class OptimisticBidService(AppDbContext context, TimeProvider timeProvide
             idempotencyKey));
         
         var previousBidderId = auction.HighestBidderId;
-        
+        var endsAtBefore = auction.EndsAt;
         auction.AcceptBid(userId, amount,now);
         
         BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction,now);
@@ -56,6 +56,8 @@ public class OptimisticBidService(AppDbContext context, TimeProvider timeProvide
         {
             BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId,now);
         }
+        if(endsAtBefore != auction.EndsAt)
+            BidEventHelper.CreateAuctionExtendedMessage(context, auction, now);
         
         await context.SaveChangesAsync(ct);
 

@@ -63,6 +63,7 @@ public class OutBoxWorker(
         "OutBid" => SendOutBidAsync(message.Payload),
         "Closed" => SendAuctionClosedAsync(message.Payload),
         "Win" => SendWonAuctionAsync(message.Payload),
+        "AuctionExtended" => SendAuctionExtendedAsync(message.Payload),
         _  => throw new InvalidOperationException($"Unknown outbox type {message.Type}")
     };
 
@@ -87,5 +88,10 @@ public class OutBoxWorker(
     {
         var wonEvent = JsonSerializer.Deserialize<WonAuctionEvent>(messagePayload);
         await hub.Clients.Group($"user-{wonEvent!.UserId}").WonAuction(wonEvent);
+    }
+    private async Task SendAuctionExtendedAsync(string messagePayload)
+    {
+        var extendedEvent = JsonSerializer.Deserialize<AuctionExtendedEvent>(messagePayload);
+        await hub.Clients.Group($"auction-{extendedEvent!.AuctionId}").AuctionExtended(extendedEvent);
     }
 }

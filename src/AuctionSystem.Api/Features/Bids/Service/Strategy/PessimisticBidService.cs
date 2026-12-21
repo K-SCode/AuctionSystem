@@ -77,19 +77,20 @@ public class PessimisticBidService(AppDbContext context, TimeProvider timeProvid
         context.Bids.Add(bid);
         
         var previousBidderId = auction.HighestBidderId;
-        
+        var endsAtBefore = auction.EndsAt;
         auction.AcceptBid(
             userId,
             amount,
             now);
 
         BidEventHelper.CreateBidPlaceMessage(context, userId, amount, auction,now);
-
+        
         if (previousBidderId is not null)
         {
             BidEventHelper.CreateOutBidMessage(context, amount, auction, previousBidderId,now);
         }
-        
+        if(endsAtBefore != auction.EndsAt)
+            BidEventHelper.CreateAuctionExtendedMessage(context, auction, now);
         await context.SaveChangesAsync(ct);
         await context.Database.CommitTransactionAsync(ct);
 

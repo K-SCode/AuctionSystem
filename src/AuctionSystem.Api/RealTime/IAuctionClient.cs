@@ -9,4 +9,5 @@ public interface IAuctionClient
     Task OutBid(OutBidEvent bidEvent);
     Task CloseAuction(AuctionClosedEvent closedEvent);
     Task WonAuction(WonAuctionEvent wonEvent);
+    Task AuctionExtended(AuctionExtendedEvent extendedEvent);
 }

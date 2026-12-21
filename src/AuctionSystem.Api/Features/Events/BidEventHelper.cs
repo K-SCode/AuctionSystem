@@ -38,5 +38,14 @@ internal class BidEventHelper()
         var outBidMessage = new OutboxMessage("OutBid", outBidJson,now);
         context.OutboxMessages.Add(outBidMessage);
     }
-
+    
+    internal static void CreateAuctionExtendedMessage(
+        AppDbContext context, Auction auction, DateTimeOffset now)
+    {
+        var extendedEvent = new AuctionExtendedEvent(auction.Id, auction.EndsAt, auction.BidCount);
+        context.OutboxMessages.Add(new OutboxMessage(
+            "AuctionExtended",
+            JsonSerializer.Serialize(extendedEvent),
+            now));
+    }
 }
