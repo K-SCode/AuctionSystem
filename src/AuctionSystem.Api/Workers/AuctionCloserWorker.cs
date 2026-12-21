@@ -36,7 +36,7 @@ public class AuctionCloserWorker(
         var auctionsToStop = await context.Auctions.FromSql(
             $"""
              SELECT *,xmin FROM auctions a
-             WHERE ends_at <= {now} AND status = '{nameof(AuctionStatus.Active)}' 
+             WHERE ends_at <= {now} AND status = {nameof(AuctionStatus.Active)} 
              ORDER BY ends_at 
              LIMIT 20
              FOR UPDATE SKIP LOCKED
