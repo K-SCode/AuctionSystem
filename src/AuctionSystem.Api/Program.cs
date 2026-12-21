@@ -2,11 +2,13 @@ using System.Text;
 using System.Threading.RateLimiting;
 using AuctionSystem.Api.Domain;
 using AuctionSystem.Api.Features;
+using AuctionSystem.Api.Features.Auctions;
 using AuctionSystem.Api.Features.Auth;
-using AuctionSystem.Api.Features.Bids;
 using AuctionSystem.Api.Features.Bids.Service;
 using AuctionSystem.Api.Features.Bids.Service.Strategy;
 using AuctionSystem.Api.Infrastructure;
+using AuctionSystem.Api.RealTime;
+using AuctionSystem.Api.Workers;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -24,6 +26,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>();
 builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IAuctionReader,AuctionReader>();
+builder.Services.AddHostedService<OutBoxWorker>();
 
 var strategy = builder.Configuration.GetValue<string>("Bidding:Strategy");
 switch (strategy)
@@ -94,12 +98,28 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 Encoding.UTF8.GetBytes(
                     builder.Configuration.GetSection("Jwt:Key").Value!))
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token)
+                    && context.Request.Path.StartsWithSegments("/hubs"))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
     });
 builder.Services.AddAuthorization();
 
 builder.Services.AddProblemDetails();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -135,6 +155,9 @@ api.MapGroup("/auctions")
 
 api.MapGroup("/wallets")
     .MapWalletEndpoints();
+
+app.MapHub<AuctionHub>("/hubs/auction")
+    .RequireAuthorization();
 
 app.Run();
 

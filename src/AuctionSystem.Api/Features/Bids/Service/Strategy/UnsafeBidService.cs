@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AuctionSystem.Api.Features.Bids.Service.Strategy;
 
-public class UnsafeBidService(AppDbContext context) : IBidService
+public class UnsafeBidService(AppDbContext context,TimeProvider timeProvider) : IBidService
 {
     public async Task<Result<Auction>> PlaceAsync(
         Guid userId,
@@ -15,6 +15,7 @@ public class UnsafeBidService(AppDbContext context) : IBidService
         Guid idempotencyKey,
         CancellationToken ct)
     {
+        var now = timeProvider.GetUtcNow();
         var wallet = await context.Wallets.SingleOrDefaultAsync(
             w => w.UserId == userId,ct);
         if(wallet == null)
@@ -25,7 +26,7 @@ public class UnsafeBidService(AppDbContext context) : IBidService
         if(auction == null)
             return Result.Fail(new AuctionNotFoundError(auctionId));
         
-        var check = auction.EnsureCanAcceptBid(userId, amount);
+        var check = auction.EnsureCanAcceptBid(userId, amount,now);
         if (check.IsFailed)
             return check;
         var reserve = wallet.Reserve(auction.Id, amount);
@@ -51,7 +52,7 @@ public class UnsafeBidService(AppDbContext context) : IBidService
             DateTimeOffset.UtcNow,
             idempotencyKey));
         
-        auction.AcceptBid(userId, amount);
+        auction.AcceptBid(userId, amount,now);
 
         await context.SaveChangesAsync(ct);
 
