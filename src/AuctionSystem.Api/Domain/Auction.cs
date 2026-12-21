@@ -78,4 +78,11 @@ public class Auction
         
         return Result.Ok();
     }
+
+    public Guid? Close(DateTimeOffset closedAt)
+    {
+        Status = AuctionStatus.Closed;
+        ClosedAt = closedAt;
+        return HighestBidderId;
+    }
 }

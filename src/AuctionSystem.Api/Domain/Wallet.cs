@@ -52,4 +52,11 @@ public class Wallet
         Available += reservation.Amount;
         Reserved -= reservation.Amount;
     }
+
+    public void Pay(Guid auctionId)
+    {
+        var reservation = _reservations.Single(x => x.AuctionId == auctionId && x.Status == ReservationStatus.Active);
+        Reserved -= reservation.Amount;
+        reservation.Capture();
+    }
 }
