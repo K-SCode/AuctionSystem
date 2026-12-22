@@ -16,3 +16,4 @@ public sealed class InsufficientFoundsError() : DomainError("wallet.insufficient
 public sealed class EmailTokenError() : DomainError("auth.email_token", "Email token already registered");
 public sealed class InvalidCredentialsError() : DomainError("auth.invalid_credentials", "Invalid email or password");
 public sealed class BidConflictError() : DomainError("bid.conflict", "Auction changed, retry with a new amount");
+public sealed class AuctionNotStartError(DateTimeOffset startsAt) : DomainError("auction.not_start", $"Auction start at {startsAt}");
