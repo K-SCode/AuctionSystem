@@ -69,8 +69,6 @@ public class Auction
     {
         if (Status != AuctionStatus.Active || now >= EndsAt)
             return Result.Fail(new AuctionClosedError(Id));
-        if (now < StartsAt)
-            return Result.Fail(new AuctionNotStartError(StartsAt));
         if (HighestBidderId == bidderId)
             return Result.Fail(new AlreadyHighestBidderError());
         if (SellerId == bidderId)
