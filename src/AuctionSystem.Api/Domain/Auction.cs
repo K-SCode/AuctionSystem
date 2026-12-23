@@ -59,7 +59,7 @@ public class Auction
     public void AcceptBid(Guid bidderId, decimal amount, DateTimeOffset now)
     {
         if(EndsAt - now <= TimeSpan.FromMinutes(2))
-            EndsAt = EndsAt.AddMinutes(2);
+            EndsAt = EndsAt.AddMinutes(2);  
         CurrentPrice = amount;
         HighestBidderId = bidderId;
         BidCount++;

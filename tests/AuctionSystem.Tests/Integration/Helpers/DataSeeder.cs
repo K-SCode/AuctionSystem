@@ -30,7 +30,9 @@ public class DataSeeder(IServiceProvider services)
 
     public async Task<Auction> AuctionAsync(
         decimal startPrice,
-        decimal minIncrement)
+        decimal minIncrement,
+        DateTimeOffset? startAt = null,
+        DateTimeOffset? endAt = null)
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -43,8 +45,8 @@ public class DataSeeder(IServiceProvider services)
             "Test Description",
             startPrice,
             minIncrement,
-            DateTimeOffset.UtcNow,
-            DateTimeOffset.UtcNow.AddDays(1));
+            startAt ?? DateTimeOffset.UtcNow,
+            endAt ??DateTimeOffset.UtcNow.AddDays(1));
         
         db.Users.Add(seller);
         db.Wallets.Add(wallet);
