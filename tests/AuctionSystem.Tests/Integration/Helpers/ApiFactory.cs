@@ -1,5 +1,9 @@
 ﻿using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Respawn;
 using Testcontainers.PostgreSql;
@@ -11,6 +15,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly PostgreSqlContainer _db =
         new PostgreSqlBuilder("postgres:17").Build();
     private Respawner _respawner = null!;
+    public FakeTimeProvider FakeTimeProvider { get; } = new(DateTimeOffset.UtcNow);
     
     public async ValueTask InitializeAsync()
     {
@@ -32,6 +37,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Postgres", _db.GetConnectionString());
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(FakeTimeProvider);
+        });
     }
 
     public async ValueTask ResetDatabaseAsync()

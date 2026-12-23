@@ -29,7 +29,7 @@ public class TestDb(IServiceProvider services)
             .Select(w => new WalletRow(w.UserId, w.Available, w.Reserved))
             .ToListAsync();
         
-        return new AuctionSnapshot(auction.CurrentPrice, bids.Count, bids, activeReservations, wallets);
+        return new AuctionSnapshot(auction!.CurrentPrice, auction.EndsAt,auction.Status, bids.Count, bids, activeReservations, wallets);
     }
 }
 public record BidRow(decimal Amount, DateTimeOffset PlacedAt);
@@ -40,6 +40,8 @@ public record WalletRow(Guid UserId, decimal Avaiable, decimal Reserved);
 
 public record AuctionSnapshot(
     decimal CurrentPrice,
+    DateTimeOffset EndsAt,
+    AuctionStatus Status,
     int BidCount,
     List<BidRow> Bids,
     List<ReservationRow> Reservations,
