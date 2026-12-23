@@ -28,6 +28,7 @@ builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuctionReader,AuctionReader>();
 builder.Services.AddHostedService<OutBoxWorker>();
+builder.Services.AddHostedService<AuctionCloserWorker>();
 
 var strategy = builder.Configuration.GetValue<string>("Bidding:Strategy");
 switch (strategy)
