@@ -67,7 +67,7 @@ public class Auction
 
     public Result EnsureCanAcceptBid(Guid bidderId, decimal amount, DateTimeOffset now)
     {
-        if (Status != AuctionStatus.Active || now >= EndsAt)
+        if (Status != AuctionStatus.Active || now >= EndsAt || now < StartsAt)
             return Result.Fail(new AuctionClosedError(Id));
         if (HighestBidderId == bidderId)
             return Result.Fail(new AlreadyHighestBidderError());
